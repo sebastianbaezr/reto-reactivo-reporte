@@ -3,6 +3,8 @@ package co.com.bancolombia.api;
 import co.com.bancolombia.api.dto.request.SyncBootcampReportRequest;
 import co.com.bancolombia.api.dto.response.RegisterPersonResponse;
 import co.com.bancolombia.api.mapper.BootcampReportMapper;
+import co.com.bancolombia.model.enums.DomainErrorCode;
+import co.com.bancolombia.model.exception.BusinessException;
 import co.com.bancolombia.usecase.registerperson.RegisterPersonToBootcampsUseCase;
 import co.com.bancolombia.usecase.syncbootcampreport.SyncBootcampReportUseCase;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +26,6 @@ public class BootcampReportHandler {
 
     public Mono<ServerResponse> syncBootcampReport(ServerRequest request) {
         Long bootcampId = Long.valueOf(request.pathVariable("bootcampId"));
-
         return request.bodyToMono(SyncBootcampReportRequest.class)
             .map(req -> bootcampReportMapper.toDomain(bootcampId, req))
             .flatMap(syncBootcampReportUseCase::execute)
@@ -47,8 +48,7 @@ public class BootcampReportHandler {
         String idsParam = request.queryParam("ids").orElse("");
         return Mono.just(idsParam)
             .filter(ids -> !ids.isBlank())
-            .switchIfEmpty(Mono.error(new co.com.bancolombia.model.exception.BusinessException(
-                co.com.bancolombia.model.enums.DomainErrorCode.BOOTCAMP_ID_REQUIRED)))
+            .switchIfEmpty(Mono.error(new BusinessException(DomainErrorCode.BOOTCAMP_ID_REQUIRED)))
             .map(ids -> Arrays.stream(ids.split(","))
                 .map(String::trim)
                 .map(Long::parseLong)
